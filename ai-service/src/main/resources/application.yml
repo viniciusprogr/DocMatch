@@ -23,3 +23,8 @@ llm:
   temperature: 0.0
   max-retries: 2
   timeout: 20s
+
+search:
+  default-radius-meters: 5000
+  min-radius-meters: 100
+  max-radius-meters: 50000

@@ -1,94 +1,138 @@
-![Status](https://img.shields.io/badge/Status-Em%20Desenvolvimento-blue)
+![Status](https://img.shields.io/badge/Status-MVP%20conclu%C3%ADdo-brightgreen)
 ![Architecture](https://img.shields.io/badge/Architecture-Microservices-orange)
 ![AI](https://img.shields.io/badge/AI-LangChain4j-yellow)
-![Backend](https://img.shields.io/badge/Backend-Spring%20Boot-green)
+![Backend](https://img.shields.io/badge/Backend-Spring%20Boot%203.5-green)
+![Java](https://img.shields.io/badge/Java-21-blue)
 
-> Plataforma inteligente de assistência à jornada de saúde do usuário. Combina uma interface de **Chatbot baseada em IA** para interpretação de linguagem natural com um **Backend robusto** responsável por regras de negócio, cálculos determinísticos, persistência e gestão de estados.
+# DocMatch — Smart Health Recommendation
 
----
+> Plataforma que recebe pedidos em linguagem natural ("Preciso de um cardiologista perto de mim"), identifica a intenção com IA (LangChain4j), consulta a Google Places API e aplica um **ranking determinístico** para recomendar hospitais e médicos.
 
-## 📖 Visão Geral
-
-Este projeto não é apenas um buscador de médicos, mas uma plataforma completa de gestão da jornada de saúde. O sistema evolui em camadas: começando com um assistente conversacional que recomenda profissionais baseados em geolocalização e regras de ranking, até chegar à gestão de medicamentos, histórico clínico, cuidadores e serviços de *Home Care*.
-
-### 🧠 Princípio Arquitetural Core
-
-| 🤖 Inteligência Artificial (AI Service) | ⚙️ Backend (Domain Service) |
-| :--- | :--- |
-| • Interpretação da linguagem natural<br>• Identificação de intenção<br>• Extração de entidades estruturadas<br>• Conversação e interface com o usuário | • Aplicação de regras de negócio<br>• Filtros, cálculo de distância e ranking determinístico<br>• Persistência e agendamento<br>• Recorrências, notificações e permissões |
-
-*A IA nunca decide qual estabelecimento é o melhor ou toma decisões clínicas. Ela estrutura a intenção para que o Backend processe os dados de forma segura e controlada.*
+**A IA só interpreta o pedido e redige a resposta.** Distância, filtros, ordenação e regras de negócio são calculados pelo backend. O sistema **não** faz diagnóstico, prescrição, triagem nem interpretação de exames. Em sinais de emergência, o fluxo é interrompido e o usuário é orientado a ligar para o **SAMU (192)**.
 
 ---
 
-## 🏗️ Arquitetura de Referência
+## Arquitetura
 
 ```mermaid
 graph TD
-    A[Usuário / Frontend] -->|Linguagem Natural| B(API Gateway)
-    B --> C[AI Service / LangChain4j<br/>Intent + Entities]
-    C --> D[Recommendation Service<br/>Regras + Ranking]
-    D --> E[Maps Service<br/>Google Places]
-    D -.->|Retorno dos Dados| A
+    F[Frontend] -->|HTTPS + JWT| G[API Gateway<br/>JWT · Rate limit · CORS · Logs]
+    G -->|/api/v1/recommendations| AI[AI Service<br/>LangChain4j]
+    G -->|/api/v1/auth · /api/v1/users| U[User Service<br/>PostgreSQL + Flyway]
+    AI -->|intenção estruturada| R[Recommendation Service<br/>Regras + Score]
+    AI -.->|histórico / preferências| U
+    R --> M[Maps Service<br/>Cache + Circuit Breaker]
+    M --> GP[(Google Places API)]
+    M -.-> RD[(Redis)]
+    U --> PG[(PostgreSQL)]
 ```
 
----
+| Serviço | Porta local | Responsabilidade |
+| :--- | :---: | :--- |
+| `api-gateway` | 8080 | Ponto único de entrada: roteamento, validação JWT, rate limiting, CORS, logs e métricas |
+| `ai-service` | 8081 | Interpretação do texto (LangChain4j), detecção de emergência e redação da resposta |
+| `recommendation-service` | 8082 | Distância (Haversine), filtros e fórmula de score |
+| `maps-service` | 8083 | Abstração da Google Places API (Nearby, Text Search, Place Details), cache e resiliência |
+| `user-service` | 8084 | Contas, login (emissão de JWT), preferências e histórico |
 
-## 🚀 Roadmap de Desenvolvimento (Sprints)
+**Fórmula de ranking** (componentes normalizados entre 0 e 1; pesos configuráveis):
 
-O projeto está dividido em **12 Fases/Sprints**, priorizadas do P0 (Fundação) ao P5 (Escala).
+```
+Score = Distância × 0.40 + Avaliação × 0.30 + Relevância × 0.20 + Especialidade × 0.10
+```
 
-- [x] **Sprint 01: Chatbot MVP (P0)** - Busca por linguagem natural, extração de entidades e ranking de profissionais via Google Places.
-- [ ] **Sprint 02: Usuários (P0)** - Identidade, perfil, preferências persistidas e autenticação.
-- [ ] **Sprint 03: Profissionais e Favoritos (P1)** - Domínio de prestadores, clínicas, especialidades e favoritos.
-- [ ] **Sprint 04: Consultas e Exames (P1)** - Histórico real de acompanhamento e timeline de saúde.
-- [ ] **Sprint 05: Medicamentos (P2)** - Rotinas, registro de dosagem e controle de tomada de remédios.
-- [ ] **Sprint 06: Notificações (P2)** - Rules Engine e Notification Engine para lembretes unificados.
-- [ ] **Sprint 07: Home Care (P3)** - Solicitação, matching operacional e execução de atendimento domiciliar.
-- [ ] **Sprint 08: Familiares (P4)** - Compartilhamento controlado de acessos com cuidadores.
-- [ ] **Sprint 09: Documentos (P4)** - Centralização de arquivos clínicos e resultados de exames.
-- [ ] **Sprint 10: Segurança (P5)** - Auditoria, logs (AuditLog), RBAC e Rate Limit.
-- [ ] **Sprint 11: Performance (P5)** - Implementação de Redis, Circuit Breaker e Cache.
-- [ ] **Sprint 12: Produção (P5)** - CI/CD, Docker, Monitoramento e Deploy final.
+Detalhes em [docs/arquitetura.md](docs/arquitetura.md), API em [docs/api.md](docs/api.md) e decisões técnicas em [docs/decisoes-tecnicas.md](docs/decisoes-tecnicas.md).
 
 ---
 
-## 🛠️ Tecnologias e Módulos Previstos
+## Como rodar
 
-*   **Linguagem & Framework:** Java, Spring Boot
-*   **Inteligência Artificial:** LangChain4j, OpenAI/Local LLM
-*   **APIs Externas:** Google Places API (Maps Service)
-*   **Banco de Dados:** PostgreSQL (Relacional), Redis (Cache/Sessões)
-*   **Arquitetura:** API Gateway, Microsserviços escaláveis sob demanda.
-*   **DevOps:** Docker, GitHub Actions (CI/CD)
-
----
-
-## 📜 Regras de Negócio e Governança Globais
-
-Para garantir a segurança do usuário e a integridade do sistema, o projeto segue diretrizes rigorosas:
-
-1. **Backend é Autoridade:** A IA nunca é a fonte definitiva da verdade dos dados. O cálculo de *score* é exclusividade do sistema.
-2. **Sem Decisão Clínica:** A IA **NÃO** realiza diagnósticos, prescrições, triagem clínica ou interpretação de exames.
-3. **Privacidade e Consentimento:** Os dados de saúde são estritamente controlados. O acesso por terceiros (Familiares/Cuidadores) exige consentimento explícito e granular por tipo de recurso.
-4. **Situações de Emergência:** Em risco de vida, o sistema interrompe o fluxo normal e apresenta orientação clara para busca imediata de um serviço de emergência.
-5. **Auditoria (Compliance):** Ações críticas (alterar medicações, permissões, conclusão de consultas) geram logs imutáveis.
-
----
-
-## 💻 Como rodar o projeto localmente
+### Com Docker Compose (ambiente completo)
 
 ```bash
-# Clone o repositório
-git clone https://github.com/seu-usuario/seu-repositorio.git
-
-# Acesse a pasta do projeto
-cd seu-repositorio
-
-# Configure as variáveis de ambiente (Crie um arquivo .env com base no .env.example)
-# API_KEY_GOOGLE_PLACES=...
-# API_KEY_LLM=...
-
-# Execute via Docker Compose
-docker-compose up --build
+cp .env.example .env
+# Edite o .env: defina DATABASE_PASSWORD e JWT_SECRET (mínimo 32 caracteres).
+# Sem chave da Google, mantenha MAPS_PROVIDER=mock (dados fictícios).
+docker compose up --build
 ```
+
+Somente o gateway é exposto, em `http://localhost:8080`.
+
+```bash
+# 1. Criar conta e obter token
+curl -X POST localhost:8080/api/v1/auth/register -H 'Content-Type: application/json' \
+  -d '{"name":"Maria","email":"maria@example.com","password":"senha-forte-123"}'
+TOKEN=$(curl -s -X POST localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"maria@example.com","password":"senha-forte-123"}' | jq -r .accessToken)
+
+# 2. Pedir uma recomendação
+curl -X POST localhost:8080/api/v1/recommendations -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"Quero um cardiologista perto de mim","latitude":-23.5505,"longitude":-46.6333}'
+```
+
+### Testes
+
+```bash
+./mvnw verify          # todos os serviços
+./mvnw verify -pl ai-service
+```
+
+Os testes de migrations do PostgreSQL usam Testcontainers e rodam automaticamente quando há Docker disponível (no CI, sempre).
+
+### Variáveis de ambiente
+
+| Variável | Descrição |
+| :--- | :--- |
+| `GOOGLE_MAPS_API_KEY` | Chave da Google Places API (New) |
+| `MAPS_PROVIDER` | `google` (padrão) ou `mock` (dados fictícios, sem chave) |
+| `LLM_ENABLED`, `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | LLM compatível com a API da OpenAI. Com `LLM_ENABLED=false`, usa o extrator determinístico |
+| `DATABASE_PASSWORD` | Senha do PostgreSQL |
+| `JWT_SECRET` | Segredo HMAC compartilhado entre gateway e user-service (≥ 32 caracteres) |
+| `CORS_ALLOWED_ORIGINS` | Origens do frontend permitidas |
+| `RATE_LIMIT_CAPACITY` | Requisições por cliente por minuto (padrão 60) |
+
+Nenhuma chave é commitada: use o `.env` (ignorado pelo Git) ou os secrets do repositório.
+
+---
+
+## Roadmap do MVP (especificação técnica)
+
+| Sprint | Épico | Status |
+| :---: | :--- | :---: |
+| 1 | Foundation & LangChain4j Setup | ✅ |
+| 2 | Conversational AI & Intent Extraction | ✅ |
+| 3 | Geolocalização & Google Maps Integration | ✅ |
+| 4 | Hospital Recommendation Module | ✅ |
+| 5 | Doctor Recommendation Module | ✅ |
+| 6 | Recommendation Engine & Scoring | ✅ |
+| 7 | Resilience & Performance (Cache/Circuit Breaker) | ✅ |
+| 8 | Security & API Gateway Setup | ✅ |
+| 9 | Database & History Persistence | ✅ |
+| 10 | Production Deployment & MVP Fine-tuning | ✅ |
+
+### Próximas fases (pós-MVP)
+
+Ideias registradas na visão do produto, ainda sem especificação detalhada:
+
+- Avisos de tempo desde a última consulta/exame
+- Lembretes diários de medicamentos
+- Home Care para enfermeiros
+- Favoritos
+- Rede de familiares/cuidadores com consentimento granular
+
+---
+
+## Fluxo de trabalho (GitFlow)
+
+- `main`: código estável pronto para produção
+- `develop`: integração das funcionalidades
+- `feature/*`: uma branch por épico (ex.: `feature/foundation-langchain4j`)
+
+O CI (GitHub Actions) compila, roda todos os testes, constrói as imagens Docker e valida o `docker-compose.yml` a cada push e pull request.
+
+---
+
+## Governança clínica
+
+O Smart Health Recommendation é estritamente uma ferramenta de descoberta geográfica. **Não** realiza diagnósticos, prescrição de medicamentos, triagem ou decisões clínicas, interpretação de exames, nem substitui consultas médicas. Em situações de emergência, ligue **192 (SAMU)**.

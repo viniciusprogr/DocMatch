@@ -43,4 +43,13 @@ class IntentControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.latitude").exists());
     }
+
+    @Test
+    void malformedJsonIsProblemDetail() throws Exception {
+        mockMvc.perform(post("/api/v1/recommendations/intent")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{nao e json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Corpo da requisição inválido. Envie JSON em UTF-8."));
+    }
 }

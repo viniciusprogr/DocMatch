@@ -18,3 +18,18 @@ management:
 services:
   ai-service-url: ${AI_SERVICE_URL:http://localhost:8081}
   user-service-url: ${USER_SERVICE_URL:http://localhost:8084}
+
+security:
+  jwt:
+    # Segredo compartilhado com o User Service (mínimo 32 bytes). Nunca commitar (seção 5.3).
+    secret: ${JWT_SECRET:}
+    issuer: smart-health-user-service
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+
+gateway:
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    # Requisições por cliente (usuário autenticado ou IP) a cada refill-period
+    capacity: ${RATE_LIMIT_CAPACITY:60}
+    refill-period: 1m

@@ -3,6 +3,7 @@ package com.smarthealth.ai.infrastructure.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smarthealth.ai.application.port.RankingGateway;
 import com.smarthealth.ai.application.port.ResponseComposer;
+import com.smarthealth.ai.application.port.UserProfileGateway;
 import com.smarthealth.ai.application.usecase.ExtractIntentUseCase;
 import com.smarthealth.ai.application.usecase.RecommendUseCase;
 import com.smarthealth.ai.infrastructure.ai.LlmResponseComposer;
@@ -10,6 +11,7 @@ import com.smarthealth.ai.infrastructure.ai.ResponseSynthesisAssistant;
 import com.smarthealth.ai.infrastructure.ai.TemplateResponseComposer;
 import com.smarthealth.ai.infrastructure.client.RecommendationServiceClient;
 import com.smarthealth.ai.infrastructure.client.ResilientRankingGateway;
+import com.smarthealth.ai.infrastructure.client.UserServiceClient;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.service.AiServices;
@@ -22,6 +24,8 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import java.net.http.HttpClient;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Configuration
 @EnableConfigurationProperties(DownstreamServicesProperties.class)
@@ -52,10 +56,25 @@ public class RecommendationFlowConfig {
         return new LlmResponseComposer(assistant, template, objectMapper, meterRegistry);
     }
 
+    /** Executor de virtual threads para tarefas de melhor esforço (registro de histórico). */
+    @Bean(destroyMethod = "close")
+    public ExecutorService backgroundExecutor() {
+        return Executors.newVirtualThreadPerTaskExecutor();
+    }
+
+    @Bean
+    public UserProfileGateway userProfileGateway(RestClient.Builder builder, DownstreamServicesProperties services,
+                                                 ExecutorService backgroundExecutor) {
+        return new UserServiceClient(builder.clone()
+                .baseUrl(services.userService().url())
+                .requestFactory(requestFactory(services.userService()))
+                .build(), backgroundExecutor);
+    }
+
     @Bean
     public RecommendUseCase recommendUseCase(ExtractIntentUseCase extractIntentUseCase, RankingGateway rankingGateway,
-                                             ResponseComposer responseComposer) {
-        return new RecommendUseCase(extractIntentUseCase, rankingGateway, responseComposer);
+                                             ResponseComposer responseComposer, UserProfileGateway userProfileGateway) {
+        return new RecommendUseCase(extractIntentUseCase, rankingGateway, responseComposer, userProfileGateway);
     }
 
     static JdkClientHttpRequestFactory requestFactory(DownstreamServicesProperties.Endpoint endpoint) {

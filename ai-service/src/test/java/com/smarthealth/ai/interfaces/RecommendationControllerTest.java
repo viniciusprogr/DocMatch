@@ -3,6 +3,8 @@ package com.smarthealth.ai.interfaces;
 import com.smarthealth.ai.TestFixtures;
 import com.smarthealth.ai.application.port.RankingGateway;
 import com.smarthealth.ai.application.port.RankingUnavailableException;
+import com.smarthealth.ai.application.port.UserProfileGateway;
+import com.smarthealth.ai.application.port.UserProfileGateway.HistoryRecord;
 import com.smarthealth.ai.application.port.RankingResult;
 import com.smarthealth.ai.domain.entity.SearchIntent;
 import com.smarthealth.ai.domain.valueobject.MedicalSpecialty;
@@ -10,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.util.List;
+import java.util.OptionalInt;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +42,9 @@ class RecommendationControllerTest {
 
     @MockitoBean
     private RankingGateway rankingGateway;
+
+    @MockitoBean
+    private UserProfileGateway userProfile;
 
     private static String body(String query) {
         return """
@@ -81,6 +87,36 @@ class RecommendationControllerTest {
     }
 
     @Test
+    void usesPreferredRadiusAndRecordsHistoryForAuthenticatedUser() throws Exception {
+        when(userProfile.preferredRadiusMeters("user-1")).thenReturn(OptionalInt.of(2000));
+        when(rankingGateway.rank(any())).thenReturn(TestFixtures.specExampleRanking());
+
+        mockMvc.perform(post("/api/v1/recommendations").header("X-User-Id", "user-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("hospital perto de mim")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.intent.radiusMeters").value(2000));
+
+        ArgumentCaptor<HistoryRecord> history = ArgumentCaptor.forClass(HistoryRecord.class);
+        verify(userProfile).recordHistory(history.capture());
+        assertThat(history.getValue()).isEqualTo(
+                new HistoryRecord("user-1", "HOSPITAL", "hospital perto de mim", -23.5505, -46.6333));
+    }
+
+    @Test
+    void explicitRadiusOverridesPreference() throws Exception {
+        when(rankingGateway.rank(any())).thenReturn(TestFixtures.specExampleRanking());
+
+        mockMvc.perform(post("/api/v1/recommendations").header("X-User-Id", "user-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"hospital\",\"latitude\":-23.5505,\"longitude\":-46.6333,\"radiusMeters\":7000}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.intent.radiusMeters").value(7000));
+
+        verify(userProfile, never()).preferredRadiusMeters(any());
+    }
+
+    @Test
     void emergencyInterruptsFlowWithoutRanking() throws Exception {
         mockMvc.perform(post("/api/v1/recommendations").contentType(MediaType.APPLICATION_JSON)
                         .content(body("meu pai está com dor no peito e falta de ar")))
@@ -90,6 +126,9 @@ class RecommendationControllerTest {
                 .andExpect(jsonPath("$.recommendations", hasSize(0)));
 
         verify(rankingGateway, never()).rank(any());
+        ArgumentCaptor<HistoryRecord> history = ArgumentCaptor.forClass(HistoryRecord.class);
+        verify(userProfile).recordHistory(history.capture());
+        assertThat(history.getValue().requestType()).isEqualTo("EMERGENCY");
     }
 
     @Test

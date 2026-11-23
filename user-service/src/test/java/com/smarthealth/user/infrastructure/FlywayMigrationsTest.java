@@ -38,7 +38,7 @@ class FlywayMigrationsTest {
         List<String> tables = jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'", String.class);
 
-        assertThat(tables).contains("users", "flyway_schema_history");
+        assertThat(tables).contains("users", "preferences", "recommendation_history", "flyway_schema_history");
     }
 
     @Test

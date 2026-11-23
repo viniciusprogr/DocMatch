@@ -7,6 +7,8 @@ import com.smarthealth.recommendation.domain.service.ScoringService;
 import com.smarthealth.recommendation.domain.service.SpecialtyMatcher;
 import com.smarthealth.recommendation.domain.valueobject.RankingRules;
 import com.smarthealth.recommendation.infrastructure.client.MapsServiceClient;
+import com.smarthealth.recommendation.infrastructure.client.ResilientPlacesGateway;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,11 +22,13 @@ import java.net.http.HttpClient;
 public class RecommendationConfig {
 
     @Bean
-    public PlacesGateway placesGateway(RestClient.Builder builder, MapsServiceProperties properties) {
+    public PlacesGateway placesGateway(RestClient.Builder builder, MapsServiceProperties properties,
+                                       CircuitBreakerRegistry circuitBreakers) {
         HttpClient httpClient = HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(properties.readTimeout());
-        return new MapsServiceClient(builder.baseUrl(properties.url()).requestFactory(requestFactory).build());
+        PlacesGateway client = new MapsServiceClient(builder.baseUrl(properties.url()).requestFactory(requestFactory).build());
+        return new ResilientPlacesGateway(client, circuitBreakers.circuitBreaker("mapsService"));
     }
 
     @Bean

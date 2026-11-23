@@ -34,3 +34,17 @@ services:
     url: ${RECOMMENDATION_SERVICE_URL:http://localhost:8082}
     connect-timeout: 1s
     read-timeout: 10s
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      recommendationService:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-exceptions:
+          - com.smarthealth.ai.application.port.RankingUnavailableException

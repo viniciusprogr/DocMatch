@@ -127,7 +127,10 @@ public class GooglePlacesClient implements PlacesProvider {
             return call.get();
         } catch (WebClientResponseException e) {
             outcome = "error";
-            throw new MapsProviderException("Google Places respondeu " + e.getStatusCode().value() + " em " + operation, e);
+            boolean transientFailure = e.getStatusCode().is5xxServerError()
+                    || e.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS;
+            throw new MapsProviderException("Google Places respondeu " + e.getStatusCode().value() + " em " + operation,
+                    e, transientFailure);
         } catch (RuntimeException e) {
             outcome = "error";
             throw new MapsProviderException("Falha ao chamar a Google Places API em " + operation + ": " + e.getMessage(), e);

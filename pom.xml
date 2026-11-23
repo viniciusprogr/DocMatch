@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        Agregador do monorepo. Cada microserviço é um projeto Spring Boot independente
+        (herda de spring-boot-starter-parent) e pode ser construído isoladamente.
+        Este POM serve apenas para construir/testar todos de uma vez: ./mvnw verify
+    -->
+    <groupId>com.smarthealth</groupId>
+    <artifactId>smart-health-recommendation</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>Smart Health Recommendation</name>
+
+    <modules>
+        <module>api-gateway</module>
+        <module>ai-service</module>
+        <module>recommendation-service</module>
+        <module>maps-service</module>
+        <module>user-service</module>
+    </modules>
+</project>

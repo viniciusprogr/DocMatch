@@ -1,0 +1,16 @@
+server:
+  port: ${SERVER_PORT:8084}
+
+spring:
+  application:
+    name: user-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

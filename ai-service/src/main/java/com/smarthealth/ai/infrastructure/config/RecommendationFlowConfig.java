@@ -9,6 +9,8 @@ import com.smarthealth.ai.infrastructure.ai.LlmResponseComposer;
 import com.smarthealth.ai.infrastructure.ai.ResponseSynthesisAssistant;
 import com.smarthealth.ai.infrastructure.ai.TemplateResponseComposer;
 import com.smarthealth.ai.infrastructure.client.RecommendationServiceClient;
+import com.smarthealth.ai.infrastructure.client.ResilientRankingGateway;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.service.AiServices;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -26,11 +28,13 @@ import java.net.http.HttpClient;
 public class RecommendationFlowConfig {
 
     @Bean
-    public RankingGateway rankingGateway(RestClient.Builder builder, DownstreamServicesProperties services) {
-        return new RecommendationServiceClient(builder.clone()
+    public RankingGateway rankingGateway(RestClient.Builder builder, DownstreamServicesProperties services,
+                                         CircuitBreakerRegistry circuitBreakers) {
+        RankingGateway client = new RecommendationServiceClient(builder.clone()
                 .baseUrl(services.recommendationService().url())
                 .requestFactory(requestFactory(services.recommendationService()))
                 .build());
+        return new ResilientRankingGateway(client, circuitBreakers.circuitBreaker("recommendationService"));
     }
 
     /** LLM redige a resposta quando configurado; o template determinístico é sempre o fallback. */

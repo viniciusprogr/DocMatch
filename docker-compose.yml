@@ -39,6 +39,7 @@ services:
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
       CACHE_TYPE: redis
       REDIS_HOST: redis
+      REDIS_HEALTH_ENABLED: "true"
     depends_on:
       redis:
         condition: service_healthy

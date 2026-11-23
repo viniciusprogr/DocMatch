@@ -3,6 +3,7 @@ package com.smarthealth.recommendation.infrastructure;
 import com.smarthealth.recommendation.domain.service.ScoringService;
 import com.smarthealth.recommendation.domain.valueobject.ScoringWeights;
 import com.smarthealth.recommendation.infrastructure.config.RecommendationConfig;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
@@ -19,6 +20,7 @@ class ScoringConfigurationTest {
             .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class,
                     HttpMessageConvertersAutoConfiguration.class, RestClientAutoConfiguration.class))
             .withUserConfiguration(RecommendationConfig.class)
+            .withBean(CircuitBreakerRegistry.class, CircuitBreakerRegistry::ofDefaults)
             .withPropertyValues("maps-service.url=http://localhost:1", "recommendation.max-results=5");
 
     @Test

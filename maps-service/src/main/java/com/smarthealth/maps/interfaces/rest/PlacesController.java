@@ -4,7 +4,7 @@ import com.smarthealth.maps.application.dto.PlaceResponse;
 import com.smarthealth.maps.application.dto.PlacesSearchResponse;
 import com.smarthealth.maps.application.usecase.GetPlaceDetailsUseCase;
 import com.smarthealth.maps.application.usecase.SearchPlacesUseCase;
-import com.smarthealth.maps.domain.entity.Place;
+import com.smarthealth.maps.application.usecase.SearchPlacesUseCase.PlacesResult;
 import com.smarthealth.maps.domain.valueobject.GeoPoint;
 import com.smarthealth.maps.domain.valueobject.PlaceCategory;
 import com.smarthealth.maps.domain.valueobject.SearchArea;
@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
 
 /** API interna consumida pelo Recommendation Service (não exposta pelo API Gateway). */
 @Tag(name = "Places", description = "Abstração do fornecedor de mapas")
@@ -75,7 +74,7 @@ public class PlacesController {
         return new SearchArea(new GeoPoint(latitude, longitude), radiusMeters);
     }
 
-    private static PlacesSearchResponse toResponse(List<Place> places) {
-        return new PlacesSearchResponse(places.stream().map(PlaceResponse::from).toList(), false);
+    private static PlacesSearchResponse toResponse(PlacesResult result) {
+        return new PlacesSearchResponse(result.places().stream().map(PlaceResponse::from).toList(), result.stale());
     }
 }

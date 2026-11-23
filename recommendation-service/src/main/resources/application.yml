@@ -31,3 +31,17 @@ recommendation:
     rating: 0.30
     relevance: 0.20
     specialty: 0.10
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      mapsService:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-exceptions:
+          - com.smarthealth.recommendation.application.port.MapsUnavailableException

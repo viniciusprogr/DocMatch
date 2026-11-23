@@ -14,3 +14,17 @@ management:
     health:
       probes:
         enabled: true
+
+maps:
+  # google = Google Places API (New) | mock = dados fictícios para desenvolvimento local
+  provider: ${MAPS_PROVIDER:google}
+
+google:
+  places:
+    api-key: ${GOOGLE_MAPS_API_KEY:}
+    base-url: ${GOOGLE_PLACES_BASE_URL:https://places.googleapis.com}
+    max-results: 20
+    language-code: pt-BR
+    region-code: BR
+    # Tempo limite estrito (Especificação 5.1)
+    timeout: 2s

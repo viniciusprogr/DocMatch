@@ -28,3 +28,9 @@ search:
   default-radius-meters: 5000
   min-radius-meters: 100
   max-radius-meters: 50000
+
+services:
+  recommendation-service:
+    url: ${RECOMMENDATION_SERVICE_URL:http://localhost:8082}
+    connect-timeout: 1s
+    read-timeout: 10s

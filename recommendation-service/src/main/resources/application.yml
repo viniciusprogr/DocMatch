@@ -14,3 +14,12 @@ management:
     health:
       probes:
         enabled: true
+
+maps-service:
+  url: ${MAPS_SERVICE_URL:http://localhost:8083}
+  connect-timeout: 1s
+  read-timeout: 5s
+
+recommendation:
+  # Quantidade máxima de estabelecimentos devolvidos no ranking
+  max-results: 5

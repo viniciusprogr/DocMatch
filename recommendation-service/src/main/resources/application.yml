@@ -23,3 +23,11 @@ maps-service:
 recommendation:
   # Quantidade máxima de estabelecimentos devolvidos no ranking
   max-results: 5
+  # Nota mínima para entrar no ranking (0 = desativado; locais sem avaliação são mantidos)
+  min-rating: 0.0
+  # Pesos da fórmula de score (seção 2.3). Devem somar 1.0 ou o serviço não sobe.
+  weights:
+    distance: 0.40
+    rating: 0.30
+    relevance: 0.20
+    specialty: 0.10

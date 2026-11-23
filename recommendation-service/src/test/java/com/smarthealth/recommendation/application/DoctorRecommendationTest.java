@@ -8,6 +8,7 @@ import com.smarthealth.recommendation.domain.service.ScoringService;
 import com.smarthealth.recommendation.domain.service.SpecialtyMatcher;
 import com.smarthealth.recommendation.domain.valueobject.EstablishmentType;
 import com.smarthealth.recommendation.domain.valueobject.GeoPoint;
+import com.smarthealth.recommendation.domain.valueobject.RankingRules;
 import com.smarthealth.recommendation.domain.valueobject.MedicalSpecialty;
 import com.smarthealth.recommendation.domain.valueobject.SearchCriteria;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,7 @@ class DoctorRecommendationTest {
 
     private static RecommendEstablishmentsUseCase useCase(PlacesGateway gateway) {
         return new RecommendEstablishmentsUseCase(gateway, new DistanceCalculator(), new ScoringService(),
-                new SpecialtyMatcher(), 5);
+                new SpecialtyMatcher(), new RankingRules(5, 0.0));
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.smarthealth.user.interfaces.rest;
 import com.smarthealth.user.application.port.UserExceptions.EmailAlreadyRegistered;
 import com.smarthealth.user.application.port.UserExceptions.InvalidCredentials;
 import com.smarthealth.user.application.port.UserExceptions.UserNotFound;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -48,7 +50,8 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, HttpMessageNotReadableException.class})
+    @ExceptionHandler({IllegalArgumentException.class, HttpMessageNotReadableException.class,
+            ConstraintViolationException.class, HandlerMethodValidationException.class})
     public ProblemDetail handleBadRequest(Exception ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Requisição inválida");
     }

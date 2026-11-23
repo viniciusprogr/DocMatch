@@ -34,6 +34,11 @@ services:
     url: ${RECOMMENDATION_SERVICE_URL:http://localhost:8082}
     connect-timeout: 1s
     read-timeout: 10s
+  user-service:
+    url: ${USER_SERVICE_URL:http://localhost:8084}
+    # Operações de melhor esforço: tempos curtos para não atrasar a resposta
+    connect-timeout: 500ms
+    read-timeout: 1s
 
 resilience4j:
   circuitbreaker:

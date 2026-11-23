@@ -12,7 +12,8 @@ import java.time.Duration;
 @Validated
 @ConfigurationProperties(prefix = "services")
 public record DownstreamServicesProperties(
-        @Valid @NotNull Endpoint recommendationService
+        @Valid @NotNull Endpoint recommendationService,
+        @Valid @NotNull Endpoint userService
 ) {
 
     public record Endpoint(@NotBlank String url, Duration connectTimeout, Duration readTimeout) {

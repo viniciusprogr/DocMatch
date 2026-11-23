@@ -1,9 +1,16 @@
 # Ambiente completo do MVP. Uso:
 #   cp .env.example .env   (preencha os valores)
 #   docker compose up --build
-# Somente o API Gateway é exposto publicamente; os demais serviços ficam na rede interna.
+# Somente o API Gateway é exposto (porta 8080); os demais serviços ficam na rede interna.
 
 name: smart-health-recommendation
+
+x-healthcheck: &actuator-health
+  test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/readiness | grep -q UP"]
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 40s
 
 services:
   postgres:
@@ -40,6 +47,7 @@ services:
       CACHE_TYPE: redis
       REDIS_HOST: redis
       REDIS_HEALTH_ENABLED: "true"
+    healthcheck: *actuator-health
     depends_on:
       redis:
         condition: service_healthy
@@ -50,8 +58,10 @@ services:
     environment:
       SERVER_PORT: 8080
       MAPS_SERVICE_URL: http://maps-service:8080
+    healthcheck: *actuator-health
     depends_on:
-      - maps-service
+      maps-service:
+        condition: service_healthy
 
   user-service:
     build: ./user-service
@@ -61,8 +71,9 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/${DATABASE_NAME:-smarthealth}
       DATABASE_USERNAME: ${DATABASE_USERNAME:-smarthealth}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no .env}
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no .env (mínimo 32 caracteres)}
       JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-3600}
+    healthcheck: *actuator-health
     depends_on:
       postgres:
         condition: service_healthy
@@ -78,9 +89,12 @@ services:
       LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
       RECOMMENDATION_SERVICE_URL: http://recommendation-service:8080
       USER_SERVICE_URL: http://user-service:8080
+    healthcheck: *actuator-health
     depends_on:
-      - recommendation-service
-      - user-service
+      recommendation-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
 
   api-gateway:
     build: ./api-gateway
@@ -92,9 +106,13 @@ services:
       AI_SERVICE_URL: http://ai-service:8080
       USER_SERVICE_URL: http://user-service:8080
       JWT_SECRET: ${JWT_SECRET}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+    healthcheck: *actuator-health
     depends_on:
-      - ai-service
-      - user-service
+      ai-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
 
 volumes:
   pgdata:

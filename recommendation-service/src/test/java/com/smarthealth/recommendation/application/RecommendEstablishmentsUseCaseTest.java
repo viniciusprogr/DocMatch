@@ -10,6 +10,7 @@ import com.smarthealth.recommendation.domain.service.ScoringService;
 import com.smarthealth.recommendation.domain.service.SpecialtyMatcher;
 import com.smarthealth.recommendation.domain.valueobject.EstablishmentType;
 import com.smarthealth.recommendation.domain.valueobject.GeoPoint;
+import com.smarthealth.recommendation.domain.valueobject.RankingRules;
 import com.smarthealth.recommendation.domain.valueobject.SearchCriteria;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class RecommendEstablishmentsUseCaseTest {
 
     private static RecommendEstablishmentsUseCase useCase(List<Establishment> establishments, int maxResults) {
         return new RecommendEstablishmentsUseCase(gatewayReturning(establishments), new DistanceCalculator(),
-                new ScoringService(), new SpecialtyMatcher(), maxResults);
+                new ScoringService(), new SpecialtyMatcher(), new RankingRules(maxResults, 0.0));
     }
 
     private static final SearchCriteria HOSPITALS_5KM = new SearchCriteria(EstablishmentType.HOSPITAL, null, ORIGIN, 5000);
@@ -80,6 +81,19 @@ class RecommendEstablishmentsUseCaseTest {
         assertThat(result.totalEligible()).isEqualTo(3);
         assertThat(result.recommendations()).extracting(RankedEstablishment::establishment)
                 .extracting(Establishment::name).doesNotContain("A duplicado");
+    }
+
+    @Test
+    void minimumRatingFilterIsApplied() {
+        var useCase = new RecommendEstablishmentsUseCase(gatewayReturning(List.of(
+                establishment("good", "Boa nota", 1000, 4.5, 10),
+                establishment("bad", "Nota baixa", 500, 2.0, 10),
+                establishment("new", "Sem avaliações", 800, null, null))),
+                new DistanceCalculator(), new ScoringService(), new SpecialtyMatcher(), new RankingRules(5, 4.0));
+
+        assertThat(useCase.execute(HOSPITALS_5KM).recommendations())
+                .extracting(r -> r.establishment().id())
+                .containsExactlyInAnyOrder("good", "new");
     }
 
     @Test

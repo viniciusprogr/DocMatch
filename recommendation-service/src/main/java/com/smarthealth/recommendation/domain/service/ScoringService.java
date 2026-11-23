@@ -2,9 +2,12 @@ package com.smarthealth.recommendation.domain.service;
 
 import com.smarthealth.recommendation.domain.entity.Establishment;
 import com.smarthealth.recommendation.domain.valueobject.ScoreBreakdown;
+import com.smarthealth.recommendation.domain.valueobject.ScoringWeights;
+
+import java.util.Objects;
 
 /**
- * Fórmula de ranking da especificação (seção 2.3):
+ * Fórmula de ranking da especificação (seção 2.3), com pesos configuráveis:
  * <pre>
  * Score = (Distância × 0.40) + (Avaliação × 0.30) + (Relevância × 0.20) + (Especialidade × 0.10)
  * </pre>
@@ -13,16 +16,26 @@ import com.smarthealth.recommendation.domain.valueobject.ScoreBreakdown;
  *   <li>Distância: 1 no ponto de origem, 0 na borda do raio.</li>
  *   <li>Avaliação: nota / 5 (sem avaliação = 0).</li>
  *   <li>Relevância: popularidade relativa, log(1 + nº de avaliações) / log(1 + maior nº do conjunto).</li>
- *   <li>Especialidade: 1 quando o local corresponde à especialidade pedida (ou nenhuma foi pedida).</li>
+ *   <li>Especialidade: ver {@link SpecialtyMatcher}.</li>
  * </ul>
  */
 public class ScoringService {
 
-    private static final double DISTANCE_WEIGHT = 0.40;
-    private static final double RATING_WEIGHT = 0.30;
-    private static final double RELEVANCE_WEIGHT = 0.20;
-    private static final double SPECIALTY_WEIGHT = 0.10;
     private static final double MAX_RATING = 5.0;
+
+    private final ScoringWeights weights;
+
+    public ScoringService() {
+        this(ScoringWeights.SPEC_DEFAULT);
+    }
+
+    public ScoringService(ScoringWeights weights) {
+        this.weights = Objects.requireNonNull(weights, "weights");
+    }
+
+    public ScoringWeights weights() {
+        return weights;
+    }
 
     public ScoreBreakdown score(Establishment establishment, double distanceMeters, int radiusMeters,
                                 int maxRatingCountInResults, double specialtyMatch) {
@@ -31,10 +44,10 @@ public class ScoringService {
         double relevance = relevance(establishment.userRatingCount(), maxRatingCountInResults);
         double specialty = clamp(specialtyMatch);
 
-        double total = distance * DISTANCE_WEIGHT
-                + rating * RATING_WEIGHT
-                + relevance * RELEVANCE_WEIGHT
-                + specialty * SPECIALTY_WEIGHT;
+        double total = distance * weights.distance()
+                + rating * weights.rating()
+                + relevance * weights.relevance()
+                + specialty * weights.specialty();
         return new ScoreBreakdown(round(distance), round(rating), round(relevance), round(specialty), round(total));
     }
 

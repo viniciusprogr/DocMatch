@@ -47,7 +47,9 @@ class RecommendationControllerTest {
                 .andExpect(jsonPath("$.recommendations[0].name").value("Hospital A"))
                 .andExpect(jsonPath("$.recommendations[0].distanceMeters").value(1200))
                 .andExpect(jsonPath("$.recommendations[0].scoreBreakdown.distance").value(0.76))
-                .andExpect(jsonPath("$.recommendations[1].name").value("Hospital B"));
+                .andExpect(jsonPath("$.recommendations[1].name").value("Hospital B"))
+                .andExpect(jsonPath("$.weights.distance").value(0.40))
+                .andExpect(jsonPath("$.weights.specialty").value(0.10));
     }
 
     @Test

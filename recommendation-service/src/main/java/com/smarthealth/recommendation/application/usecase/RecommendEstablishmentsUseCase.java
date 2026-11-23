@@ -7,6 +7,8 @@ import com.smarthealth.recommendation.domain.service.DistanceCalculator;
 import com.smarthealth.recommendation.domain.service.ScoringService;
 import com.smarthealth.recommendation.domain.service.SpecialtyMatcher;
 import com.smarthealth.recommendation.domain.valueobject.EstablishmentType;
+import com.smarthealth.recommendation.domain.valueobject.RankingRules;
+import com.smarthealth.recommendation.domain.valueobject.ScoringWeights;
 import com.smarthealth.recommendation.domain.valueobject.SearchCriteria;
 
 import java.util.Comparator;
@@ -32,15 +34,15 @@ public class RecommendEstablishmentsUseCase {
     private final DistanceCalculator distanceCalculator;
     private final ScoringService scoringService;
     private final SpecialtyMatcher specialtyMatcher;
-    private final int maxResults;
+    private final RankingRules rules;
 
     public RecommendEstablishmentsUseCase(PlacesGateway placesGateway, DistanceCalculator distanceCalculator,
-                                          ScoringService scoringService, SpecialtyMatcher specialtyMatcher, int maxResults) {
+                                          ScoringService scoringService, SpecialtyMatcher specialtyMatcher, RankingRules rules) {
         this.placesGateway = placesGateway;
         this.distanceCalculator = distanceCalculator;
         this.scoringService = scoringService;
         this.specialtyMatcher = specialtyMatcher;
-        this.maxResults = maxResults;
+        this.rules = rules;
     }
 
     public RecommendationResult execute(SearchCriteria criteria) {
@@ -51,6 +53,7 @@ public class RecommendEstablishmentsUseCase {
         }
         List<Candidate> eligible = candidates.stream()
                 .filter(e -> e.location() != null && !e.isPermanentlyClosed())
+                .filter(e -> rules.meetsMinimumRating(e.rating()))
                 .map(e -> new Candidate(e, distanceCalculator.distanceMeters(criteria.origin(), e.location())))
                 .filter(c -> c.distanceMeters() <= criteria.radiusMeters())
                 .toList();
@@ -67,10 +70,10 @@ public class RecommendEstablishmentsUseCase {
                                 specialtyMatcher.match(c.establishment(), criteria.specialty(), bySpecialty))))
                 .sorted(Comparator.comparingDouble((RankedEstablishment r) -> r.score().total()).reversed()
                         .thenComparingDouble(RankedEstablishment::distanceMeters))
-                .limit(maxResults)
+                .limit(rules.maxResults())
                 .toList();
 
-        return new RecommendationResult(ranked, eligible.size());
+        return new RecommendationResult(ranked, eligible.size(), scoringService.weights());
     }
 
     private List<Establishment> fetchCandidates(SearchCriteria criteria) {
@@ -92,6 +95,7 @@ public class RecommendEstablishmentsUseCase {
     /**
      * @param totalEligible quantos locais passaram pelos filtros, antes do corte em {@code maxResults}
      */
-    public record RecommendationResult(List<RankedEstablishment> recommendations, int totalEligible) {
+    public record RecommendationResult(List<RankedEstablishment> recommendations, int totalEligible,
+                                       ScoringWeights weights) {
     }
 }

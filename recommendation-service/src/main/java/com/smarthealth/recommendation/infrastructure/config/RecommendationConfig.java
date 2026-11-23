@@ -5,6 +5,7 @@ import com.smarthealth.recommendation.application.usecase.RecommendEstablishment
 import com.smarthealth.recommendation.domain.service.DistanceCalculator;
 import com.smarthealth.recommendation.domain.service.ScoringService;
 import com.smarthealth.recommendation.domain.service.SpecialtyMatcher;
+import com.smarthealth.recommendation.domain.valueobject.RankingRules;
 import com.smarthealth.recommendation.infrastructure.client.MapsServiceClient;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -32,8 +33,8 @@ public class RecommendationConfig {
     }
 
     @Bean
-    public ScoringService scoringService() {
-        return new ScoringService();
+    public ScoringService scoringService(RecommendationProperties properties) {
+        return new ScoringService(properties.weights().toDomain());
     }
 
     @Bean
@@ -48,6 +49,6 @@ public class RecommendationConfig {
                                                                          SpecialtyMatcher specialtyMatcher,
                                                                          RecommendationProperties properties) {
         return new RecommendEstablishmentsUseCase(placesGateway, distanceCalculator, scoringService, specialtyMatcher,
-                properties.maxResults());
+                new RankingRules(properties.maxResults(), properties.minRating()));
     }
 }

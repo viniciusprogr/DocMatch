@@ -3,7 +3,15 @@ package com.smarthealth.ai.interfaces;
 import com.smarthealth.ai.TestFixtures;
 import com.smarthealth.ai.application.port.RankingGateway;
 import com.smarthealth.ai.application.port.RankingUnavailableException;
+import com.smarthealth.ai.application.port.RankingResult;
+import com.smarthealth.ai.domain.entity.SearchIntent;
+import com.smarthealth.ai.domain.valueobject.MedicalSpecialty;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -52,6 +60,24 @@ class RecommendationControllerTest {
                 .andExpect(jsonPath("$.recommendations[0].name").value("Hospital A"))
                 .andExpect(jsonPath("$.message", startsWith("O Hospital A é a opção mais próxima")))
                 .andExpect(jsonPath("$.disclaimer", containsString("192")));
+    }
+
+    @Test
+    void doctorFlowSendsSpecialtyToRanking() throws Exception {
+        when(rankingGateway.rank(any())).thenReturn(new RankingResult(List.of(
+                TestFixtures.place(1, "Dr. Exemplo - Cardiologista", 800, 4.9, 0.93)), 1));
+
+        mockMvc.perform(post("/api/v1/recommendations").contentType(MediaType.APPLICATION_JSON)
+                        .content(body("Quero um cardiologista perto de mim, num raio de 3 km")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.intent.type").value("DOCTOR"))
+                .andExpect(jsonPath("$.intent.specialty").value("CARDIOLOGY"))
+                .andExpect(jsonPath("$.intent.radiusMeters").value(3000))
+                .andExpect(jsonPath("$.message", startsWith("Dr. Exemplo - Cardiologista é a opção mais próxima")));
+
+        ArgumentCaptor<SearchIntent> intent = ArgumentCaptor.forClass(SearchIntent.class);
+        verify(rankingGateway).rank(intent.capture());
+        assertThat(intent.getValue().specialty()).isEqualTo(MedicalSpecialty.CARDIOLOGY);
     }
 
     @Test

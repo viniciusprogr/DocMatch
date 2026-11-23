@@ -7,6 +7,7 @@ import com.smarthealth.recommendation.domain.entity.Establishment;
 import com.smarthealth.recommendation.domain.entity.RankedEstablishment;
 import com.smarthealth.recommendation.domain.service.DistanceCalculator;
 import com.smarthealth.recommendation.domain.service.ScoringService;
+import com.smarthealth.recommendation.domain.service.SpecialtyMatcher;
 import com.smarthealth.recommendation.domain.valueobject.EstablishmentType;
 import com.smarthealth.recommendation.domain.valueobject.GeoPoint;
 import com.smarthealth.recommendation.domain.valueobject.SearchCriteria;
@@ -36,7 +37,7 @@ class RecommendEstablishmentsUseCaseTest {
 
     private static RecommendEstablishmentsUseCase useCase(List<Establishment> establishments, int maxResults) {
         return new RecommendEstablishmentsUseCase(gatewayReturning(establishments), new DistanceCalculator(),
-                new ScoringService(), maxResults);
+                new ScoringService(), new SpecialtyMatcher(), maxResults);
     }
 
     private static final SearchCriteria HOSPITALS_5KM = new SearchCriteria(EstablishmentType.HOSPITAL, null, ORIGIN, 5000);

@@ -1,0 +1,40 @@
+server:
+  port: ${SERVER_PORT:8084}
+
+spring:
+  application:
+    name: user-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+spring.datasource:
+  url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/smarthealth}
+  username: ${DATABASE_USERNAME:smarthealth}
+  password: ${DATABASE_PASSWORD:}
+
+spring.jpa:
+  open-in-view: false
+  hibernate:
+    # O schema é responsabilidade exclusiva do Flyway; o Hibernate apenas valida.
+    ddl-auto: validate
+
+spring.flyway:
+  enabled: true
+  locations: classpath:db/migration
+
+security:
+  jwt:
+    # Segredo compartilhado com o API Gateway (mínimo 32 bytes). Nunca commitar (seção 5.3).
+    secret: ${JWT_SECRET:}
+    issuer: smart-health-user-service
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
+  password:
+    bcrypt-strength: 12

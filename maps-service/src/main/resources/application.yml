@@ -1,0 +1,73 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: maps-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+maps:
+  # google = Google Places API (New) | mock = dados fictícios para desenvolvimento local
+  provider: ${MAPS_PROVIDER:google}
+  # Cache de consultas (seção 5.2)
+  cache:
+    ttl: 10m
+    # Última resposta conhecida, usada como fallback quando a Google está indisponível (seção 5.1)
+    stale-ttl: 24h
+    max-entries: 10000
+
+google:
+  places:
+    api-key: ${GOOGLE_MAPS_API_KEY:}
+    base-url: ${GOOGLE_PLACES_BASE_URL:https://places.googleapis.com}
+    max-results: 20
+    language-code: pt-BR
+    region-code: BR
+    # Tempo limite estrito (Especificação 5.1)
+    timeout: 2s
+
+
+spring.cache:
+  # caffeine = cache em memória local | redis = cache compartilhado entre instâncias
+  type: ${CACHE_TYPE:caffeine}
+spring.data.redis:
+  host: ${REDIS_HOST:localhost}
+  port: ${REDIS_PORT:6379}
+  timeout: 500ms
+
+management.health.redis.enabled: ${REDIS_HEALTH_ENABLED:false}
+
+# Resiliência ao consumir a Google Places API (seção 5.1)
+resilience4j:
+  circuitbreaker:
+    instances:
+      googlePlaces:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 2s
+        slow-call-rate-threshold: 80
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-exceptions:
+          - com.smarthealth.maps.application.port.MapsProviderException
+  retry:
+    instances:
+      googlePlaces:
+        # 1 chamada original + até 2 novas tentativas em falhas transitórias
+        max-attempts: 3
+        wait-duration: 200ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exception-predicate: com.smarthealth.maps.infrastructure.resilience.TransientFailurePredicate
